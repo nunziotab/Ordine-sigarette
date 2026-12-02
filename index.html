@@ -69,7 +69,7 @@ pre{white-space:pre-wrap;font-size:13px;background:var(--bg);border-radius:8px;p
 </style>
 </head>
 <body>
-<header><div class="t" aria-hidden="true">T</div><div><h1>Ordine sigarette <small>v10</small></h1><div id="sync">Salvato su questo telefono · funziona offline</div></div><button class="chip" id="pb" style="margin-left:auto">Colore</button></header><div class="chips" id="pal" hidden></div>
+<header><div class="t" aria-hidden="true">T</div><div><h1>Ordine sigarette <small>v11</small></h1><div id="sync">Salvato su questo telefono · funziona offline</div></div><button class="chip" id="pb" style="margin-left:auto">Colore</button></header><div class="chips" id="pal" hidden></div>
 <nav role="tablist">
 <button role="tab" data-t="o" aria-selected="true">Ordine</button>
 <button role="tab" data-t="r" aria-selected="false">Riepilogo</button>
@@ -107,18 +107,18 @@ function fmt(l){return l.k+" | "+l.n+" | "+l.q+" "+l.u+(l.g?" | "+kg(l.g)+" kg":
 function text(ls,d){var t=totals(ls);return "Ordine del "+d+"\n"+ls.map(fmt).join("\n")+"\nTotale: "+t.q+" confezioni, "+kg(t.g)+" kg"}
 function today(){return new Date().toLocaleDateString("it-IT")}
 function copy(txt){try{navigator.clipboard.writeText(txt).then(function(){toast("Copiato")},function(){toast("Copia non riuscita")})}catch(e){toast("Copia non riuscita")}}
-function filt(){var s=S.s.trim().toLowerCase();return ITEMS.filter(function(it){return(!S.cat||it.c===S.cat)&&(!S.onlyM||it.m>0)&&(!s||it.n.toLowerCase().indexOf(s)>-1||String(it.k).toLowerCase().indexOf(s)>-1)})}
+function filt(){var s=S.s.trim().toLowerCase();return ITEMS.filter(function(it){return(!S.onlyO||S.tab!=="o"||qty(it.id)>0)&&(!S.cat||it.c===S.cat)&&(!S.onlyM||it.m>0)&&(!s||it.n.toLowerCase().indexOf(s)>-1||String(it.k).toLowerCase().indexOf(s)>-1)})}
 /* Ultime levate: per ogni prodotto giacenza e ordine nei 4 ordini salvati piu recenti */
 var PAST=null;
 function past(){if(PAST)return PAST;PAST={};var H=S.hist.slice(0,4);H.forEach(function(o,i){o.l.forEach(function(l){var k=l.k+"|"+l.n;(PAST[k]=PAST[k]||[])[i]=l})});return PAST}
 function shortD(d){var p=String(d).split(" ")[0].split("/");return p.length>1?p[0]+"/"+p[1]:d}
 function histHtml(it){var H=S.hist.slice(0,4);if(!H.length)return"";var P=past()[it.k+"|"+it.n]||[];var c="";for(var i=H.length-1;i>=0;i--){var l=P[i];c+='<div class="hc"><span class="hd">'+esc(shortD(H[i].d))+'</span><span>G <b>'+(l&&l.s!==undefined?num(l.s):"–")+'</b></span><span>O <b>'+(l&&l.q?l.q:"–")+'</b></span></div>'}return '<div class="hist" aria-label="Ultime levate">'+c+'</div>'}
-function bar(){var t=totals(lines());document.getElementById("tot").textContent=t.q+" da ordinare · "+kg(t.g)+" kg";document.getElementById("bar").style.display=S.tab==="o"?"flex":"none"}
+function bar(){var t=totals(lines()),oc=document.querySelector('.chip[data-o]');if(oc)oc.textContent="Solo da ordinare ("+lines().length+")";document.getElementById("tot").textContent=t.q+" da ordinare · "+kg(t.g)+" kg";document.getElementById("bar").style.display=S.tab==="o"?"flex":"none"}
 function ctl(){
   var c=document.getElementById("ctl");
   if(S.tab!=="o"&&S.tab!=="p"){c.innerHTML="";return}
   var cats=[];ITEMS.forEach(function(it){if(cats.indexOf(it.c)<0)cats.push(it.c)});
-  var h='<input class="srch" id="srch" type="search" placeholder="Cerca nome o codice" value="'+esc(S.s)+'"><div class="chips"><button class="chip" data-cat="" aria-pressed="'+(!S.cat&&!S.onlyM)+'">Tutti</button><button class="chip" data-m="1" aria-pressed="'+S.onlyM+'">Con media</button>';
+  var h='<input class="srch" id="srch" type="search" placeholder="Cerca nome o codice" value="'+esc(S.s)+'"><div class="chips"><button class="chip" data-cat="" aria-pressed="'+(!S.cat&&!S.onlyM&&!S.onlyO)+'">Tutti</button>'+(S.tab==="o"?'<button class="chip" data-o="1" aria-pressed="'+!!S.onlyO+'">Solo da ordinare ('+lines().length+')</button>':'')+'<button class="chip" data-m="1" aria-pressed="'+S.onlyM+'">Con media</button>';
   cats.forEach(function(x){h+='<button class="chip" data-cat="'+esc(x)+'" aria-pressed="'+(S.cat===x)+'">'+esc(x)+'</button>'});
   c.innerHTML=h+'</div>';
 }
@@ -133,7 +133,7 @@ function updRow(id,keep){var e=document.getElementById("r"+id);if(!e)return;var 
 function view(){
   PAST=null;
   var L=document.getElementById("list"),h="";
-  if(S.tab==="o"){var f=filt();h=(S.hist.length?'<p class="note leg">Sotto ogni prodotto: le ultime '+Math.min(4,S.hist.length)+' levate, G = giacenza, O = ordinato.</p>':'')+(f.map(rowN).join("")||'<p class="note">Nessun prodotto trovato.</p>')}
+  if(S.tab==="o"){var f=filt();if(S.onlyO&&!f.length){h='<p class="note">Nessun prodotto da ordinare. Inserisci le giacenze oppure tocca “Tutti”.</p>';L.innerHTML=h;bar();return}h=(S.hist.length?'<p class="note leg">Sotto ogni prodotto: le ultime '+Math.min(4,S.hist.length)+' levate, G = giacenza, O = ordinato.</p>':'')+(f.map(rowN).join("")||'<p class="note">Nessun prodotto trovato.</p>')}
   else if(S.tab==="r"){
     var ls=lines(),t=totals(ls);
     h='<div class="card"><div class="big">'+kg(t.g)+' kg</div><div class="note">'+t.q+' confezioni in '+ls.length+' prodotti</div>'+(ls.map(function(l){return '<div class="ln"><span>'+esc(l.k)+' · '+esc(l.n)+'</span><b>'+fl(l)+'</b></div>'}).join("")||'<p class="note">Nessun prodotto nell’ordine.</p>')+'</div>'
@@ -177,7 +177,7 @@ Ls.addEventListener("input",function(e){var i=e.target,w=i.dataset.w;if(!w||i.ta
   updRow(id,i)});
 Ls.addEventListener("change",function(e){var i=e.target,f=i.dataset.f;if(!f)return;var it=item(i.closest(".ed").dataset.id);it[f]=f==="n"||f==="k"?i.value:(parseFloat(String(i.value).replace(",","."))||0);lsSave()});
 document.getElementById("ctl").addEventListener("input",function(e){if(e.target.id==="srch"){S.s=e.target.value;view()}});
-document.getElementById("ctl").addEventListener("click",function(e){var b=e.target.closest(".chip");if(!b)return;if(b.dataset.m){S.onlyM=!S.onlyM}else{S.cat=b.dataset.cat;S.onlyM=false}ctl();view()});
+document.getElementById("ctl").addEventListener("click",function(e){var b=e.target.closest(".chip");if(!b)return;if(b.dataset.o){S.onlyO=!S.onlyO}else if(b.dataset.m){S.onlyM=!S.onlyM}else{S.cat=b.dataset.cat;S.onlyM=false;S.onlyO=false}ctl();view()});
 document.querySelector("nav").addEventListener("click",function(e){var b=e.target.closest("button");if(b)show(b.dataset.t)});
 document.getElementById("go").addEventListener("click",function(){show("r")});
 
