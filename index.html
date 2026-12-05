@@ -74,7 +74,7 @@ pre{white-space:pre-wrap;font-size:13px;background:var(--bg);border-radius:8px;p
 </style>
 </head>
 <body>
-<header><img class="t" src="icon-192.png?v=2" alt="" aria-hidden="true"><div><h1>Ordine sigarette <small>v15</small></h1><div id="sync">Salvato su questo dispositivo · funziona offline</div></div><button class="chip" id="pb" style="margin-left:auto">Colore</button></header><div class="chips" id="pal" hidden></div>
+<header><img class="t" src="icon-192.png?v=2" alt="" aria-hidden="true"><div><h1>Ordine sigarette <small>v16</small></h1><div id="sync">Salvato su questo dispositivo · funziona offline</div></div><button class="chip" id="pb" style="margin-left:auto">Colore</button></header><div class="chips" id="pal" hidden></div>
 <nav role="tablist">
 <button role="tab" data-t="o" aria-selected="true">Ordine</button>
 <button role="tab" data-t="r" aria-selected="false">Riepilogo</button>
@@ -120,7 +120,7 @@ function byCode(k){var n=0;ITEMS.forEach(function(x){if(x.k===k)n++});return n}
 function dkey(d){var p=String(d).split(" ")[0].split("/");return p.length<3?"":p[2]+("0"+p[1]).slice(-2)+("0"+p[0]).slice(-2)+(String(d).split(" ")[1]||"")}
 function mergeHist(d){var add=0,skip=0,newP=0,mx=0;ITEMS.forEach(function(x){if(x.id>mx)mx=x.id});
   d.ordini.forEach(function(o){if(S.hist.some(function(h){return(o.o&&h.o===o.o)||(h.d===o.d&&h.l.length===o.l.length)})){skip++;return}
-    o.l.forEach(function(l){if(!ITEMS.some(function(x){return x.k===l.k})){ITEMS.push({id:++mx,c:"SIG.TTE",k:l.k,n:l.n,m:0,g:l.q?Math.round(l.g/l.q):200});newP++}});
+    o.l.forEach(function(l){if(!ITEMS.some(function(x){return x.k===l.k})){ITEMS.push({id:++mx,c:l.c||"SIG.TTE",k:l.k,n:l.n,m:0,g:l.u==="pz"?0:(l.q?Math.round(l.g/l.q):200)});newP++}});
     S.hist.push(o);add++});
   S.hist.sort(function(a,b){return dkey(b.d)<dkey(a.d)?-1:dkey(b.d)>dkey(a.d)?1:0});lsSave();ctl();view();return{add:add,skip:skip,newP:newP}}
 function shortD(d){var p=String(d).split(" ")[0].split("/");return p.length>1?p[0]+"/"+p[1]:d}
