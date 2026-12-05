@@ -74,7 +74,7 @@ pre{white-space:pre-wrap;font-size:13px;background:var(--bg);border-radius:8px;p
 </style>
 </head>
 <body>
-<header><img class="t" src="icon-192.png?v=2" alt="" aria-hidden="true"><div><h1>Ordine sigarette <small>v14</small></h1><div id="sync">Salvato su questo dispositivo · funziona offline</div></div><button class="chip" id="pb" style="margin-left:auto">Colore</button></header><div class="chips" id="pal" hidden></div>
+<header><img class="t" src="icon-192.png?v=2" alt="" aria-hidden="true"><div><h1>Ordine sigarette <small>v15</small></h1><div id="sync">Salvato su questo dispositivo · funziona offline</div></div><button class="chip" id="pb" style="margin-left:auto">Colore</button></header><div class="chips" id="pal" hidden></div>
 <nav role="tablist">
 <button role="tab" data-t="o" aria-selected="true">Ordine</button>
 <button role="tab" data-t="r" aria-selected="false">Riepilogo</button>
@@ -115,9 +115,16 @@ function copy(txt){try{navigator.clipboard.writeText(txt).then(function(){toast(
 function filt(){var s=S.s.trim().toLowerCase();return ITEMS.filter(function(it){return(!S.onlyO||S.tab!=="o"||qty(it.id)>0)&&(!S.cat||it.c===S.cat)&&(!S.onlyM||it.m>0)&&(!s||it.n.toLowerCase().indexOf(s)>-1||String(it.k).toLowerCase().indexOf(s)>-1)})}
 /* Ultime levate: per ogni prodotto giacenza e ordine nei 4 ordini salvati piu recenti */
 var PAST=null;
-function past(){if(PAST)return PAST;PAST={};var H=S.hist.slice(0,4);H.forEach(function(o,i){o.l.forEach(function(l){var k=l.k+"|"+l.n;(PAST[k]=PAST[k]||[])[i]=l})});return PAST}
+function past(){if(PAST)return PAST;PAST={};var H=S.hist.slice(0,4);H.forEach(function(o,i){o.l.forEach(function(l){var k=l.k+"|"+l.n;(PAST[k]=PAST[k]||[])[i]=l;(PAST["#"+l.k]=PAST["#"+l.k]||[])[i]=l})});return PAST}
+function byCode(k){var n=0;ITEMS.forEach(function(x){if(x.k===k)n++});return n}
+function dkey(d){var p=String(d).split(" ")[0].split("/");return p.length<3?"":p[2]+("0"+p[1]).slice(-2)+("0"+p[0]).slice(-2)+(String(d).split(" ")[1]||"")}
+function mergeHist(d){var add=0,skip=0,newP=0,mx=0;ITEMS.forEach(function(x){if(x.id>mx)mx=x.id});
+  d.ordini.forEach(function(o){if(S.hist.some(function(h){return(o.o&&h.o===o.o)||(h.d===o.d&&h.l.length===o.l.length)})){skip++;return}
+    o.l.forEach(function(l){if(!ITEMS.some(function(x){return x.k===l.k})){ITEMS.push({id:++mx,c:"SIG.TTE",k:l.k,n:l.n,m:0,g:l.q?Math.round(l.g/l.q):200});newP++}});
+    S.hist.push(o);add++});
+  S.hist.sort(function(a,b){return dkey(b.d)<dkey(a.d)?-1:dkey(b.d)>dkey(a.d)?1:0});lsSave();ctl();view();return{add:add,skip:skip,newP:newP}}
 function shortD(d){var p=String(d).split(" ")[0].split("/");return p.length>1?p[0]+"/"+p[1]:d}
-function histHtml(it){var H=S.hist.slice(0,4);if(!H.length)return"";var P=past()[it.k+"|"+it.n]||[];var c="";for(var i=H.length-1;i>=0;i--){var l=P[i];c+='<div class="hc"><span class="hd">'+esc(shortD(H[i].d))+'</span><span>G <b>'+(l&&l.s!==undefined?num(l.s):"–")+'</b></span><span>O <b>'+(l&&l.q?l.q:"–")+'</b></span></div>'}return '<div class="hist" aria-label="Ultime levate">'+c+'</div>'}
+function histHtml(it){var H=S.hist.slice(0,4);if(!H.length)return"";var P=past()[it.k+"|"+it.n]||((byCode(it.k)===1)&&past()["#"+it.k])||[];var c="";for(var i=H.length-1;i>=0;i--){var l=P[i];c+='<div class="hc"><span class="hd">'+esc(shortD(H[i].d))+'</span><span>G <b>'+(l&&l.s!==undefined?num(l.s):"–")+'</b></span><span>O <b>'+(l&&l.q?l.q:"–")+'</b></span></div>'}return '<div class="hist" aria-label="Ultime levate">'+c+'</div>'}
 function bar(){var t=totals(lines()),oc=document.querySelector('.chip[data-o]');if(oc)oc.textContent="Solo da ordinare ("+lines().length+")";document.getElementById("tot").textContent=t.q+" da ordinare · "+kg(t.g)+" kg";document.getElementById("bar").style.display=S.tab==="o"?"flex":"none"}
 function ctl(){
   var c=document.getElementById("ctl");
@@ -187,7 +194,7 @@ function applyBk(d){if(!d||!d.ordineSigarette||!d.items)throw 0;ITEMS=d.items;S.
 function saveFile(){var t=new Date(),p=function(n){return(n<10?"0":"")+n},name="ordine-sigarette-backup-"+t.getFullYear()+"-"+p(t.getMonth()+1)+"-"+p(t.getDate())+".json",txt=JSON.stringify(bkData());
   try{var f=new File([txt],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(function(){toast("Backup pronto")},function(e){if(!e||e.name!=="AbortError")dl()});return}}catch(e){}
   dl();function dl(){var u=URL.createObjectURL(new Blob([txt],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000);toast("Backup salvato: "+name)}}
-document.addEventListener("change",function(e){if(e.target.id!=="bkin")return;var f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d.ordineSigarette||!d.items)throw 0;var n=(d.hist||[]).length;if(!confirm("Caricare questo backup"+(d.salvato?" del "+new Date(d.salvato).toLocaleString("it-IT"):"")+"?\n"+d.items.length+" prodotti, "+n+" ordini nello storico.\nI dati attuali su questo dispositivo verranno sostituiti."))return;applyBk(d);toast("Backup caricato")}catch(x){toast("File non valido")}};r.readAsText(f)});
+document.addEventListener("change",function(e){if(e.target.id!=="bkin")return;var f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(d.ordineSigarette&&d.tipo==="storico"&&d.ordini){if(!confirm("Aggiungere allo storico "+d.ordini.length+" ordini Logista ("+d.ordini.map(function(o){return o.d}).join(", ")+")?\nI tuoi dati attuali restano, gli ordini gia presenti vengono saltati."))return;var m=mergeHist(d);alert("Aggiunti "+m.add+" ordini allo storico"+(m.skip?", "+m.skip+" gia presenti":"")+(m.newP?".\nAggiunti "+m.newP+" prodotti nuovi al catalogo (media 0, controllali in Prodotti)":"")+".");return}if(!d.ordineSigarette||!d.items)throw 0;var n=(d.hist||[]).length;if(!confirm("Caricare questo backup"+(d.salvato?" del "+new Date(d.salvato).toLocaleString("it-IT"):"")+"?\n"+d.items.length+" prodotti, "+n+" ordini nello storico.\nI dati attuali su questo dispositivo verranno sostituiti."))return;applyBk(d);toast("Backup caricato")}catch(x){toast("File non valido")}};r.readAsText(f)});
 function moveTo(i,dir){var all=[].slice.call(Ls.querySelectorAll('input[data-w="'+i.dataset.w+'"]')),k=all.indexOf(i)+dir;if(k>=0&&k<all.length){all[k].focus();all[k].scrollIntoView({block:"nearest"})}}
 Ls.addEventListener("keydown",function(e){var i=e.target;if(i.tagName!=="INPUT"||!i.dataset.w)return;
   if(e.key==="Enter"){e.preventDefault();moveTo(i,e.shiftKey?-1:1)}
